@@ -1,0 +1,12 @@
+# local configuration and individual-level data: never commit
+config.json
+work/
+data/
+*.dta
+*.pkl
+# outputs (shared separately as aggregate research data)
+results/
+# Python and system files
+__pycache__/
+*.pyc
+.DS_Store

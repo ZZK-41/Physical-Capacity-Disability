@@ -1,0 +1,13 @@
+{
+  "raw_files": {
+    "hrs_gateway": "data/raw/H_HRS_d.dta",
+    "hrs_rand": "data/raw/randhrs1992_2020v2.dta",
+    "charls_gateway": "data/raw/H_CHARLS_D_Data.dta",
+    "share_gateway": "data/raw/H_SHARE_f2.dta",
+    "klosa_gateway": "data/raw/H_KLoSA_e2.dta",
+    "mhas_gateway": "data/raw/H_MHAS_c2.dta",
+    "elsa_gateway": "data/raw/h_elsa_g3.dta"
+  },
+  "cache_dir": "work/cache",
+  "results_dir": "results"
+}
