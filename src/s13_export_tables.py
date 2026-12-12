@@ -4,16 +4,19 @@ Every value is an aggregate statistic; no row refers to an individual participan
 import json
 import numpy as np
 import pandas as pd
-import analysis_core as A
+from settings import RESULTS
 
-T = A.OUT / 'tables'
+# Table order only. Export from aggregate results without importing the model-fitting stack.
+CAPACITY_ORDER = ['low_grip', 'slow_gait', 'semi_fail', 'chair_slow']
+
+T = RESULTS / 'tables'
 T.mkdir(parents=True, exist_ok=True)
-J = lambda name: json.loads((A.OUT / name).read_text())
+J = lambda name: json.loads((RESULTS / name).read_text())
 MEASURE = {'low_grip': 'Low grip strength (sex-specific lowest tertile)', 'low_grip_ew': 'Low grip strength (EWGSOP2 cut-offs)',
            'slow_gait': 'Slow gait (<0.8 m/s)', 'semi_fail': 'Semi-tandem stand not held 10 s', 'chair_slow': 'Five chair rises >15 s',
            'frail_fi': 'Frailty index >=0.25', 'FT_lt30': 'Full tandem stand <30 s', 'C10': 'Compensation during semi-tandem stand'}
 EVENT = {'S_hosp': 'Hospital admission', 'S_newdx': 'New major disease', 'S_stroke': 'Incident stroke', 'S_cancer': 'Incident cancer',
-         'S_hipfx': 'Hip fracture', 'S_fallinj': 'Injurious fall', 'S_fx': 'Fracture',
+         'S_hipfx': 'Hip fracture', 'S_fallinj': 'Injurious fall', 'S_fx': 'Fracture', 'S_jointr': 'Joint replacement',
          'S_long': 'Hospital admission >=5 nights', 'S_short': 'Hospital admission <5 nights', 'S_hosp4': 'Hospital admission (4 years)'}
 # only the main outcome is modelled (s04); death and ADL difficulty or death are not reported
 OUTCOME = {'adl_next': 'New ADL difficulty at next interview'}
@@ -23,9 +26,15 @@ def pooled_row(label, group, p, scale='ratio'):
     if p is None:
         return None
     est = p.get('RE_exp', p.get('RE_ratio'))
+    lo, hi = p['lo'], p['hi']
+    if scale == 'coefficient':
+        # A.pool stores exponentiated limits for every link. Report probit on the fitted scale.
+        lo = p['RE_coef'] - 1.96 * p['RE_se']
+        hi = p['RE_coef'] + 1.96 * p['RE_se']
+        est = None
     return {'analysis': label, 'group': group, 'k_cells': p['k'], 'n_cohorts': len(set(p.get('cohorts', []))),
             'cohorts': ';'.join(sorted(set(p.get('cohorts', [])))), 'pooled_coefficient': p.get('RE_coef', np.log(est) if est else None),
-            'pooled_se': p.get('RE_se'), 'pooled_exp': est, 'ci_low': p['lo'], 'ci_high': p['hi'], 'I2_pct': p.get('I2_pct'),
+            'pooled_se': p.get('RE_se'), 'pooled_exp': est, 'ci_low': lo, 'ci_high': hi, 'I2_pct': p.get('I2_pct'),
             'tau2': p.get('tau2'), 'scale': scale}
 
 
@@ -33,7 +42,7 @@ def main():
     m = J('main_interaction_cells.json'); cal = J('calibration_summary.json'); rob = J('robustness_capacity.json')
     fi = J('frailty_index_checks.json'); sev = J('event_severity.json'); gc = J('grip_change.json'); de = J('descriptives.json')
     sq = J('shield_quantification.json'); aw = J('attrition_weights.json'); pc = J('prespecified_checks.json')
-    flow_o = json.loads((A.OUT / 'sample_flow_other_cohorts.json').read_text())
+    flow_o = json.loads((RESULTS / 'sample_flow_other_cohorts.json').read_text())
 
     # 1. cohort characteristics
     rows = []
@@ -106,14 +115,14 @@ def main():
         P.append(pooled_row('link function, frailty index', link, p, 'coefficient' if link == 'probit' else 'ratio'))
     P.append(pooled_row('EWGSOP2 grip cut-offs', 'low_grip_ew', cal['ewgsop2_pooled']))
     P.append(pooled_row('baseline good self-rated health only, capacity measures', 'capacity', rob['good_health_only']['pooled']))
-    P.append(pooled_row('survivor bound, capacity measures', 'capacity', rob['survivor_bound']['pooled']))
-    P.append(pooled_row('survivor bound, frailty index', 'frail_fi', fi['fi_survivor_bound']))
+    P.append(pooled_row('extreme survivor-selection scenario, capacity measures', 'capacity', rob['survivor_bound']['pooled']))
+    P.append(pooled_row('extreme survivor-selection scenario, frailty index', 'frail_fi', fi['fi_survivor_bound']))
     P.append(pooled_row('frailty index per 0.1 (continuous)', 'fi', fi['fi_continuous_per_0.1']))
     for s, p in rob['continuous_grip_logit']['pooled'].items():
         P.append(pooled_row('grip per SD lower (continuous), by event', s, p))
     for k in ['long_vs_none_pooled_frail_fi', 'long_vs_none_pooled_low_grip', 'short_vs_none_pooled_frail_fi', 'short_vs_none_pooled_low_grip']:
         if k in sev:
-            P.append(pooled_row('hospital stay length', k, sev[k]))
+            P.append(pooled_row('cumulative hospital nights', k, sev[k]))
     for k, p in sq['subgroups'].items():
         if k != 'cells' and not k.startswith('difference') and 'RE_coef' in p:
             P.append(pooled_row('subgroup', k, p))
@@ -148,7 +157,7 @@ def main():
 
     # 6-7. shield quantification
     rows = []
-    for nm in ['capacity', 'frailty_index', 'masked_balance'] + A.CAPACITY:
+    for nm in ['capacity', 'frailty_index', 'masked_balance'] + CAPACITY_ORDER:
         v = sq[nm]; a = v['additive_interaction_pp']
         r = {'set': nm, 'k_cells': a['k_cells'], 'AI_observed_pp': a['observed'], 'AI_observed_ci_low': a['observed_lo'], 'AI_observed_ci_high': a['observed_hi'],
              'AI_predicted_distance_pp': a['predicted_distance_k1'], **{f'AI_predicted_shield_k{k}_pp': x for k, x in a['predicted_shield'].items()},
@@ -195,7 +204,7 @@ def main():
     pd.DataFrame([{'modifier': k, **v} for k, v in gc['pooled_interaction_kg'].items()]).to_csv(T / 'grip_change_pooled.csv', index=False)
     pd.DataFrame([{'cohort': k, **v} for k, v in fi['exposure_and_baseline_risk'].items()]).to_csv(T / 'frailty_exposure_baseline_risk.csv', index=False)
     pd.DataFrame([{'analysis': 'good self-rated health', **x} for x in rob['good_health_only']['cells']] +
-                 [{'analysis': 'survivor bound', **x} for x in rob['survivor_bound']['cells']]).to_csv(T / 'cells_restricted_analyses.csv', index=False)
+                 [{'analysis': 'extreme survivor-selection scenario', **x} for x in rob['survivor_bound']['cells']]).to_csv(T / 'cells_restricted_analyses.csv', index=False)
     pd.DataFrame(rob['continuous_grip_logit']['cells']).to_csv(T / 'cells_continuous_grip.csv', index=False)
     print(sorted(p.name for p in T.iterdir()))
 

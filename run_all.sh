@@ -24,3 +24,6 @@ python s14_cell_dependence.py
 python s15_review_checks.py
 # cohort differences, two-level synthesis, and clinical risk stratification (appendix tables S13-S14)
 python s16_competitive_analyses.py
+# Aggregate calculations and independent count reconciliation (appendix S6, S8, S9, S12 and S13)
+python s17_aggregate_checks.py
+python countcheck.py

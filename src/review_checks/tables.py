@@ -272,11 +272,15 @@ def s18(J):
         for g in ['capacity'] + C.CAP + ['frail_fi']:
             if not any(r6[key][s].get(g) for s, _ in stays):
                 continue
+            label = 'Three capacity measures' if key == 'HRS_lag' and g == 'capacity' else MEASURE[g]
             for s, col in stays:
-                t.ratio(sec, MEASURE[g], col, r6[key][s].get(g), f'r06 {key}/{s}/{g}')
+                item = r6[key][s].get(g)
+                if item and item['k'] == 1:
+                    item = dict(item, I2=None)
+                t.ratio(sec, label, col, item, f'r06 {key}/{s}/{g}')
             z = r6[key]['long_minus_short_z'].get(g)
             if z is not None:
-                t.add(sec, MEASURE[g], 'z, long minus short stay (descriptive)', z, display=dec(z),
+                t.add(sec, label, 'z, >=5 minus <5 cumulative nights (descriptive)', z, display=dec(z),
                       source=f'r06 {key}/long_minus_short_z/{g}')
     stay_lab = {'none': 'No admission', 'short': '<5 nights', 'long': '>=5 nights'}
     sec = 'New ADL difficulty at the interview recording the admission (%)'
@@ -293,7 +297,7 @@ def s18(J):
             lab, src = f'{c}, {MEASURE[m].lower()} = {lv}', f'r06 nights/{ck}/{lv}'
             t.count(sec, lab, 'Admitted person-waves', x['n'], src + '/n')
             t.add(sec, lab, 'Median nights', x['median'], nd=1, source=src + '/median')
-            t.add(sec, lab, 'Stays >=5 nights (%)', x['long_pct'], nd=1, source=src + '/long_pct')
+            t.add(sec, lab, 'Person-waves with >=5 cumulative nights (%)', x['long_pct'], nd=1, source=src + '/long_pct')
     return t
 
 

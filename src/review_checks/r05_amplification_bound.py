@@ -1,7 +1,7 @@
 """Review check r05. How large an amplification of the latent event effect do the data exclude?
 
-The Summary and the Research in context panel state that an amplification of more than 12% was excluded under every
-model. The upper limit depends on the pooling method and on the design:
+The historical 1.12 diagnostic filter is retained for reproducibility. Upper limits depend on the link,
+pooling method and design. No single upper limit applies to all analyses.
   A. aggregate cells of the main analysis (68, four capacity measures): one-stage DerSimonian-Laird as in the
      manuscript, with Hartung-Knapp-Sidik-Jonkman (HKSJ) intervals; two-stage pooling (fixed effect within cohort,
      random effects across cohorts); leave-one-cohort-out; and the dependence-allowing, GLS and CR2 limits of
@@ -35,7 +35,7 @@ NAME = 'r05_amplification_bound'
 CAP, EV = C.CAP, C.EV
 LINKS = ('logit', 'probit')
 NEED = [f'{lk}_{b}' for lk in LINKS for b in ('bMS', 'bMS_se', 'bS', 'bS_se')]
-AMP_LIMIT = 1.12          # upper limit of R quoted in the manuscript (amplification of 12%)
+AMP_LIMIT = 1.12          # historical reporting filter for the diagnostic log only, not a clinical threshold
 HI_COLS = ['R_hi_normal', 'R_hi_hksj', 'R_hi_hksj_mod']
 
 

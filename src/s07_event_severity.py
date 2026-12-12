@@ -1,5 +1,5 @@
-"""Step 7. Severity of hospital admissions: nights in hospital among admitted people by frailty and grip; interaction
-for long stays (>=5 nights) and short stays versus no admission; dose model with log(1 + nights).
+"""Step 7. Cumulative nights in hospital among admitted people by frailty and grip.
+Interaction for >=5 or <5 nights versus no admission. Dose model with log(1 + nights).
 HRS (nights since the previous interview) and SHARE (nights in the previous 12 months).
 
 Output : results/event_severity.json

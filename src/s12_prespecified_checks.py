@@ -1,9 +1,9 @@
-"""Step 12. Two analyses named in the analysis plan and not covered by steps 4-11.
+"""Step 12. Complete-case analysis and a modification of the planned grip-change analysis.
 
 (a) Complete-case analysis: capacity x event interaction models restricted to person-waves with no missing covariate
     (covariates available in a cohort only; a covariate missing for most of a cohort is not required).
 (b) Change in grip strength to the next measurement ~ event x grip (per SD lower, sex-specific) + spline of baseline grip
-    + covariates, in cohorts with grip measured at consecutive waves (SHARE, KLoSA), pooled across cells.
+    + covariates, in SHARE and KLoSA, pooled across cells. The plan used a binary low-grip indicator.
 
 Output : results/prespecified_checks.json
 """

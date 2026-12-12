@@ -1,8 +1,8 @@
 """Step 4b. Missing data for the analysis variables in the analytic samples.
 
 For each cohort, the denominator is the person-waves with new ADL difficulty known at the next interview
-(the analytic sample). Values are the percentage of those person-waves with a missing value. Variables not
-measured in a cohort or wave are left blank and shown as ·· in the appendix. Aggregate counts only.
+(the analytic sample). Values are the percentage of those person-waves with a missing value. An absent column is blank. A column with no observations is 100% missing.
+any_event denotes the percentage missing every available event indicator simultaneously. Aggregate counts only.
 
 Input : cache/analytic_cohorts.pkl (or the harmonised source files through analysis_core.load_all)
 Output: results/tables/missingness.csv
@@ -17,7 +17,7 @@ import analysis_core as A  # noqa: E402
 
 VARS = [('grip', 'Grip strength'), ('gait', 'Gait speed'), ('semi_fail', 'Semi-tandem stand'),
         ('chair_slow', 'Five chair rises'), ('bmi', 'BMI'), ('dep', 'Depressive symptoms'),
-        ('recall', 'Word recall'), ('educ', 'Education')]
+        ('recall', 'Cognition (HRS total score or word recall where available)'), ('educ', 'Education')]
 EVENTS = ['S_hosp', 'S_newdx', 'S_stroke', 'S_cancer', 'S_hipfx', 'S_fallinj']
 
 

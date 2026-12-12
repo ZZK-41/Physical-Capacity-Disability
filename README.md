@@ -1,7 +1,6 @@
 # Analysis code: physical capacity × acute-event interaction models for incident ADL difficulty in six harmonised ageing cohorts
 
-This repository contains the complete code used to clean and link the source files, construct the analytic variables, fit
-the statistical models, and run all robustness and validation analyses. It produces aggregate results only. Plotting and
+This repository contains code to clean and link the source files, construct analytic variables, fit statistical models and run robustness and validation analyses. It stores individual-level extracts in a local cache and exports only aggregate results. Plotting and
 document-generation code is not included.
 
 ## What the analysis does
@@ -24,10 +23,10 @@ with person-clustered standard errors, and reports:
 
 Cells are pooled by DerSimonian–Laird random-effects meta-analysis, and the confidence intervals of the pooled estimates are also
 recalculated allowing for correlation between cells of the same cohort, which share participants. Sensitivity analyses cover link functions, EWGSOP2 grip
-cut-offs, continuous grip with a measurement-error correction, restriction to good self-rated health, a complete-case analysis, a survivor-selection
-bound, inverse-probability weights for loss to follow-up, sex and age subgroups, a deficit-accumulation frailty index,
-length of hospital stay, and change in grip strength as a continuous outcome. Step 15 adds the review checks (temporal
-order, non-completion of physical tests, missing gait speed, the bound on amplification, length of hospital stay, change
+cut-offs, continuous grip with a measurement-error correction, restriction to good self-rated health, a complete-case analysis, an extreme survivor-selection
+scenario, inverse-probability weights for loss to follow-up, sex and age subgroups, a deficit-accumulation frailty index,
+cumulative nights in hospital, and change in grip strength as a continuous outcome. Step 15 adds the review checks (temporal
+order, non-completion of physical tests, missing gait speed, upper limits on amplification, cumulative hospital nights, change
 in grip strength on relative scales, and the items of the frailty index).
 
 ## Source data (not included)
@@ -51,7 +50,32 @@ Download the Stata (`.dta`) versions. No other files are needed.
 
 * Python 3.13 with the packages in `requirements.txt` (or `conda env create -f environment.yml`).
 * About 8 GB of memory (reading the RAND HRS file needs about 3 GB) and 2 GB of free disk space for the local cache.
-* Run time on a current laptop: about 24 minutes (steps 1–14 about 17 minutes, step 15 about 7 minutes).
+* Run time on a current laptop: about 24 minutes (historical estimates for steps 1–15 only, with additional time needed for steps 16–17).
+
+## Checking the aggregate data without the source files
+
+With the companion `Research_Data` directory next to this repository, run from
+the repository root. These checks require only the Python 3.9+ standard library.
+No configuration file or individual-level data are needed.
+
+    python src/s17_aggregate_checks.py ../Research_Data --output check.csv
+    python src/countcheck.py ../Research_Data --output counts.json
+
+The first command also accepts `../Research_Data.zip`. Compare the outputs with
+`tables/summary_checks.csv` and `json/appendix_counts.json`. The CSV distinguishes
+new calculations from results extracted from earlier sensitivity analyses.
+The severe-event subset (stroke, cancer, hip fracture) was planned. The additional
+covariance calculations and HRS–CHARLS contrasts were exploratory. Within-cohort
+correlations from step 14 are rounded to six decimals in the released matrices.
+This can produce differences well below manuscript precision. Each sample is
+pooled separately, preserving its DerSimonian–Laird weights when recalculating
+the interval. Cohort contrasts subtract the CHARLS interaction coefficient from
+the HRS coefficient, with a two-sided normal test of the difference.
+
+The second command checks follow-up and frailty counts and cumulative hospital
+nights. It requires a unique integer solution within the eligible denominator
+bounds when inferring counts from full-precision aggregate rates. It cannot
+recover individual observations. Neither command re-fits the source models.
 
 ## Configuration
 
@@ -89,7 +113,8 @@ or run the steps in order from `src/`:
 | 13 | `s13_export_tables.py` | steps 3–12 | `results/tables/*.csv` |
 | 14 | `s14_cell_dependence.py` | steps 1–4, 9, 10 | `results/cell_dependence.json`, `results/tables/cell_dependence.csv` |
 | 15 | `s15_review_checks.py` | steps 1–14 | `results/review/*` (one `.txt`, `.json` and cell-level `.csv` set per check), `results/review_checks.json` |
-| 16 | `s16_competitive_analyses.py` | steps 1–4, 13 | `results/competitive_analyses.json`, `results/tables/review_S22`–`review_S24` (appendix tables S13–S14) |
+| 16 | `s16_competitive_analyses.py` | steps 1–4, 13 and 15 | `results/competitive_analyses.json`, `results/tables/review_S22`–`review_S24` (appendix tables S13–S14) |
+| 17 | `s17_aggregate_checks.py`, `countcheck.py` | preceding aggregate outputs | `results/tables/summary_checks.csv`, `results/appendix_counts.json` |
 
 Shared modules: `settings.py` (paths), `cohort_hrs.py` and `cohort_charls.py` (cohort-specific selection and coding),
 `analysis_core.py` (analytic frames, models, standardisation, pooling), `review_checks/common.py` (helpers for step 15).
@@ -97,8 +122,8 @@ The first call of `analysis_core.load_all()` caches the six analytic frames in `
 
 ## Cohort differences, two-level synthesis, and clinical risk (step 16)
 
-Step 16 restricts the cells to the four capacity measures and the six prespecified events (joint replacement is not used). It refits or re-pools existing cells to answer three questions raised in review. It writes
-`results/competitive_analyses.json` and, through `competitive_tables.py`, the long-format tables S22–S24 that supply appendix tables S13 and S14.
+Step 16 restricts the cells to the four capacity measures and the six event types in the manuscript (joint replacement is excluded). It refits or re-pools existing cells to answer three questions raised in review. It writes
+`results/competitive_analyses.json` and, through `competitive_tables.py`, the long-format tables S22–S24 that supply appendix tables S13 and S14. The exporter reads exact reference estimates from the step-15 S16 table. S22 contains conventional contrasts. The additional dependence-adjusted contrasts appear in step 17.
 
 | Question | Analysis | Table |
 |---|---|---|
@@ -108,18 +133,18 @@ Step 16 restricts the cells to the four capacity measures and the six prespecifi
 
 ## Review checks (step 15)
 
-Step 15 runs seven sensitivity analyses added after the pre-submission review, in this order (r03 uses the output of
+Step 15 runs seven additional sensitivity analyses, in this order (r03 uses the output of
 r02). Each one is in `src/review_checks/` and can also be run on its own from `src/`, e.g.
 `python -m review_checks.r05_amplification_bound`.
 
 | Check | Question |
 |---|---|
 | `r02_temporal_order` | HRS lagged design: free of ADL difficulty at t+1, new ADL difficulty at t+2, so the event precedes onset |
-| `r03_test_noncompletion` | People unable to complete a physical test counted as low capacity; CHARLS lagged design; two-cohort lagged estimate |
+| `r03_test_noncompletion` | Selected non-completion codes in HRS and CHARLS for grip and balance, and in CHARLS for chair rise. CHARLS lagged design and two-cohort lagged estimate |
 | `r04_gait_missing` | People without a gait-speed measurement, excluded from the HRS and CHARLS samples, added back |
 | `r05_amplification_bound` | Upper limit of the relative latent impact under other pooling methods (HKSJ, two-stage, leave-one-cohort-out, dependence-allowing) and designs |
-| `r06_event_severity` | Long and short hospital stays, and whether new ADL difficulty at the same interview explains the frailty-index result |
-| `r07_grip_change` | Change in grip strength on percentage and log scales, with weights for missing follow-up grip, a worst-case bound, and a 4-year HRS event window |
+| `r06_event_severity` | Cumulative hospital nights, concurrent ADL difficulty and the frailty-index association |
+| `r07_grip_change` | Change in grip strength on percentage and log scales, with weights for missing follow-up grip, an extreme imputation scenario, and a 4-year HRS event window |
 | `r08_frailty_mechanism` | Frailty index rebuilt without mobility and IADL items; frailty and capacity product terms in one model |
 
 Every check first refits the corresponding cells of the main analysis from the same run (steps 4–14) and is reported as
@@ -130,8 +155,7 @@ its status, the reproduction result, the main estimates and the run time, togeth
 When all checks pass, step 15 writes appendix tables S6, S8, S9, S10 and S12 to
 `results/tables/review_S14_temporal_order.csv` … `review_S21_survivor_bound.csv`. Each is in long format, one row per
 value: position in the table (`section`, `row`, `column`), `estimate`, `ci_low`, `ci_high`, `k`, `I2`, the value as
-printed (`display`) and the result it comes from (`source`). The values are read from the outputs of the checks; the
-only new computation is the within-cohort relative latent impact (S16, checked against r05 for HRS and CHARLS). The
+printed (`display`) and the result it comes from (`source`). The tables use the check outputs, with within-cohort relative latent impact calculated for S16 and additional pooling by event, measure and cohort for S21. The
 README of the data package lists which review table supplies which appendix table.
 
 Options: `--only r02,r05` runs selected checks (the appendix tables are then built only with `--tables`);
@@ -145,21 +169,32 @@ enters the capacity-measure cells, which the reproduction check confirms, and th
 
 ## Outputs
 
-All outputs in `results/` are aggregate statistics (counts, means, regression coefficients, pooled estimates). The CSV
-files in `results/tables/` are flat versions of the JSON files; their columns are described in the data dictionary that
-accompanies the research data. All estimates are deterministic; no random numbers are used.
+All outputs in `results/` are aggregate statistics (counts, means, regression coefficients, pooled estimates). The data dictionary in the companion release describes the CSV fields. Metadata such as elapsed times vary by run.
 
 ## Coding notes
 
 * Low grip strength is the sex-specific lowest tertile within each cohort; EWGSOP2 cut-offs are <27 kg (men) and <16 kg (women).
 * Slow gait is <0.8 m/s; failed semi-tandem stand is <10 s; slow chair rise is five rises taking >15 s.
 * The frailty index uses up to 28 deficits (chronic conditions, mobility and instrumental activities, self-rated health,
-  BMI, depressive symptoms and word recall in the extreme fifth of the cohort), requires at least 15 non-missing
+  BMI, depressive symptoms and cognition in the extreme fifth of the cohort), requires at least 15 non-missing
   deficits, and defines frailty as ≥0.25.
 * Injurious falls are coded as a fall with injury; people who did not fall are coded as not exposed. The KLoSA hip-fracture
   item and the MHAS fall-injury item are asked conditionally and are not analysed.
 * Covariates: age (natural cubic spline, 4 df), sex, education, wave, BMI, chronic conditions, smoking, depressive
-  symptoms and word recall, with median imputation and missing-value indicators.
+  symptoms and cognition where available. The cognition field is the HRS total score or word recall in CHARLS, ELSA and SHARE.
+  BMI, condition count, smoking, depressive symptoms and cognition use cohort medians for missing values. The primary model
+  includes missingness indicators for these variables except condition count. Education has a missing category except in CHARLS,
+  where it was imputed before model fitting. The complete-case sensitivity analysis requires covariates available for more
+  than half the cohort observations.
+* Hospital nights are cumulative across admissions since the previous HRS interview or in the preceding 12 months in SHARE.
+* Six event types enter the main pooled analysis. Auxiliary HRS joint-replacement cells are retained in step 4 and exported
+  by step 13. They do not enter the six-event descriptive summaries, calibration, or primary analyses.
+* The original plan preceded the event models for the four additional cohorts and followed preliminary HRS and CHARLS analyses.
+  The historical names of files and internal fields are retained for compatibility. Death and the composite of ADL difficulty
+  or death could not be modelled as planned because comparable event histories were unavailable for decedents. The survivor
+  scenario assigns every decedent all events and disability. It is not a mathematical bound on the ratio of odds ratios.
+  The baseline-grip interaction in the grip-change model was expressed per SD lower grip in place of the planned binary indicator. Gait-speed change is not reported.
+  The additional compensation marker and deficit-accumulation analyses are exploratory.
 
 ## Licence
 

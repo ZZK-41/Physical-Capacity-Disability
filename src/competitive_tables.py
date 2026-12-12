@@ -7,13 +7,13 @@ import json
 from pathlib import Path
 
 import pandas as pd
-import analysis_core as A
+from settings import RESULTS
 
 
 def build(res, outdir=None):
     """Write review_S22..S24 CSVs; returns the number of rows per table."""
     J = res
-    outdir = Path(outdir) if outdir is not None else (A.OUT / 'tables')
+    outdir = Path(outdir) if outdir is not None else (RESULTS / 'tables')
     outdir.mkdir(parents=True, exist_ok=True)
     rows = []
 
@@ -29,15 +29,24 @@ def build(res, outdir=None):
     def dtxt(x, n=3):
         return f'{x:.{n}f}'.replace('-', '−').replace('.', '·') if x is not None else ''
 
+    # The input S16 file is produced by step 15. Keep full precision for the
+    # two imported quantities instead of transcribing rounded reference values.
+    basis = pd.read_csv(outdir / 'review_S16_two_stage_by_cohort.csv', float_precision='round_trip')
+    def s16(row, column):
+        selected = basis.loc[(basis['row'] == row) & (basis['column'] == column)]
+        if len(selected) != 1:
+            raise ValueError(f'Expected one step-15 S16 row for {row}, {column}')
+        return selected.iloc[0]
+
     # ---- S22 ----
     C = J['cohort_decomposition']
     sec = 'Cohort comparison (HRS vs CHARLS)'
     for lab, key in [('All cells', 'all'), ('Common events', 'common_events'), ('Low grip strength only', 'low_grip'),
-                     ('Low grip, common events', 'low_grip_common'), ('Age-standardised to the HRS age distribution', 'age_std'),
+                     ('Low grip, common events', 'low_grip_common'), ('Common events, age-standardised to the HRS age distribution', 'age_std'),
                      ('Event-standardised to equal weights', 'event_std')]:
         for coh in ['HRS', 'CHARLS']:
             v = C[coh][key]
-            add('S22', sec, lab, coh, v['logR'], v['lo'], v['hi'], v.get('k'), None, rtxt(v['R'], v['lo'], v['hi']), f'decomposition/{key}/{coh}')
+            add('S22', sec, lab, coh, v['R'], v['lo'], v['hi'], v.get('k'), None, rtxt(v['R'], v['lo'], v['hi']), f'decomposition/{key}/{coh}')
         d = C['diff'][key]
         add('S22', sec, lab, 'p for difference', d['diff'], None, None, None, None, f'p={d["p"]:.3f}'.replace('.', '·'), f'decomposition/{key}/p')
     # probit coefficients
@@ -48,7 +57,8 @@ def build(res, outdir=None):
     d = C['diff']['probit_int']
     add('S22', sec2, 'Probit interaction coefficient', 'p for difference', d['diff'], None, None, None, None, f'p={d["p"]:.3f}'.replace('.', '·'), 'decomposition/probit_int/p')
     # within-cohort probit relative latent impact, full precision (table S16: 1·12 and 0·90)
-    for coh, rp in [('HRS', 1.117282), ('CHARLS', 0.902311)]:
+    for coh in ['HRS', 'CHARLS']:
+        rp = s16(coh, 'Relative latent impact, probit')['estimate']
         v = C[coh]['probit_int']; be = v['b'] / (rp - 1)
         add('S22', sec2, 'Implied baseline event coefficient', coh, be, None, None, None, None, dtxt(be), 'derived from S16 relative latent impact')
     # age strata
@@ -56,21 +66,24 @@ def build(res, outdir=None):
     for coh in ['HRS', 'CHARLS']:
         for lab in ['age_lt75', 'age_ge75']:
             v = C[coh]['age_std']['strata'][lab]
-            add('S22', sec3, 'Age <75 years' if lab == 'age_lt75' else 'Age ≥75 years', coh, v['logR'], v['lo'], v['hi'], v.get('k'), None, rtxt(v['R'], v['lo'], v['hi']), f'age_std/{lab}')
+            add('S22', sec3, 'Age <75 years' if lab == 'age_lt75' else 'Age ≥75 years', coh, v['R'], v['lo'], v['hi'], v.get('k'), None, rtxt(v['R'], v['lo'], v['hi']), f'age_std/{lab}')
 
     # ---- independent validation ----
     V = J.get('independent_validation')
     if V:
         add('S22', 'Independent validation', 'Four cohorts excluding HRS and CHARLS', 'Ratio of odds ratios',
-            V['logR'], V['lo'], V['hi'], V['k'], V['I2'], rtxt(V['R'], V['lo'], V['hi']), 'independent_validation')
+            V['R'], V['lo'], V['hi'], V['k'], V['I2'], rtxt(V['R'], V['lo'], V['hi']), 'independent_validation')
 
     # ---- S23 ----
     M = J['multilevel']
     sec = 'Pooled ratio of odds ratios'
     for lab, key in [('Two-level model, without MHAS', 'two_level_noMHAS')]:
         v = M[key]
-        add('S23', sec, lab, 'Estimate', v['mu'], v['lo'], v['hi'], v.get('k'), None, rtxt(v['R'], v['lo'], v['hi']), 'multilevel/' + key)
-    add('S23', sec, 'Two-stage model, without MHAS (reference)', 'Estimate', None, 0.86, 1.04, 5, 39.0, '0·95 (0·86–1·04); I² 39%', 'review S16 without MHAS')
+        add('S23', sec, lab, 'Estimate', v['R'], v['lo'], v['hi'], v.get('k'), None, rtxt(v['R'], v['lo'], v['hi']), 'multilevel/' + key)
+    ref = s16('Without MHAS', 'Ratio of odds ratios')
+    add('S23', sec, 'Two-stage model, without MHAS (reference)', 'Estimate', ref['estimate'],
+        ref['ci_low'], ref['ci_high'], ref['k'], ref['I2'], f"{ref['display']}; I² {ref['I2']:.0f}%",
+        'review S16 without MHAS')
     v = M['PI_noMHAS']
     add('S23', sec, '95% prediction interval for a new cohort (without MHAS)', 'Estimate', None, v['lo'], v['hi'], v['k'], None, f'{v["lo"]:.2f}–{v["hi"]:.2f}'.replace('-', '−').replace('.', '·'), 'multilevel/PI_noMHAS')
     v2 = M['two_level_noMHAS']
@@ -111,5 +124,5 @@ def build(res, outdir=None):
 
 
 if __name__ == '__main__':
-    res = json.loads((A.OUT / 'competitive_analyses.json').read_text())
+    res = json.loads((RESULTS / 'competitive_analyses.json').read_text())
     print(build(res))
