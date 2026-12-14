@@ -27,3 +27,12 @@ python s16_competitive_analyses.py
 # Aggregate calculations and independent count reconciliation (appendix S6, S8, S9, S12 and S13)
 python s17_aggregate_checks.py
 python countcheck.py
+# Risk contrasts by grip and transfer of risk models between cohorts (appendix table S15)
+python s18_risk_contrasts.py
+python s19_transfer.py
+# Observed and predicted additive interactions with joint intervals (fixed-seed paired bootstrap check),
+# and results by group of cohorts on both scales (appendix table S16)
+python s21_observed_expected.py --bootstrap 200
+python s22_cohort_groups.py
+# Prespecified change in gait speed by low grip strength and frailty (note to appendix table S10)
+python s23_gait_change.py

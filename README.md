@@ -1,7 +1,6 @@
 # Analysis code: physical capacity × acute-event interaction models for incident ADL difficulty in six harmonised ageing cohorts
 
-This repository contains code to clean and link the source files, construct analytic variables, fit statistical models and run robustness and validation analyses. It stores individual-level extracts in a local cache and exports only aggregate results. Plotting and
-document-generation code is not included.
+This repository contains code to clean and link the source files, construct analytic variables, fit statistical models and run robustness and validation analyses. It stores individual-level extracts in a local cache and exports only aggregate results. Main-figure and document-generation code are omitted.
 
 ## What the analysis does
 
@@ -28,6 +27,45 @@ scenario, inverse-probability weights for loss to follow-up, sex and age subgrou
 cumulative nights in hospital, and change in grip strength as a continuous outcome. Step 15 adds the review checks (temporal
 order, non-completion of physical tests, missing gait speed, upper limits on amplification, cumulative hospital nights, change
 in grip strength on relative scales, and the items of the frailty index).
+
+## Further analyses (appendix tables S10, S15 and S16)
+
+These steps follow the original pipeline and do not change the 68-cell primary synthesis. validation_specification.md
+records the specification of the transfer analysis, written before its models were fitted.
+
+* Step 18, src/s18_risk_contrasts.py, uses the analytic cache and results/competitive_analyses.json. It refits the three
+  table S14 models to obtain their joint covariance, checks the archived probabilities, risk increments and standard
+  errors, and writes tables/risk_contrasts.csv (table S15A).
+* Step 19, src/s19_transfer.py, uses the analytic cache and results/tables/interaction_cells.csv. It fits two
+  conditional-risk models in two source cohorts at a time and scores the third; tables/transfer_scores.csv supplies
+  table S15B, and tables/transfer_scores_by_admission.csv gives the same scores within admitted and
+  non-admitted person-waves (note to table S15). The script also writes group-level calibration tables (transfer_groups.csv, transfer_contrasts.csv) that
+  are not reported in the article and are not part of the data release.
+* Step 21, src/s21_observed_expected.py, uses the analytic cache and results/tables/interaction_cells.csv. For each main
+  cell it refits the models with and without the product term, obtains the variance of the difference between the
+  observed and predicted additive interactions from their joint influence functions, and pools by group of cohorts.
+  `--bootstrap 200` adds the person-level paired bootstrap check reported in the note to table S16 (fixed seed).
+  Outputs: results/observed_expected.json, tables/observed_expected_cells.csv and tables/observed_expected_pooled.csv.
+* Step 22, src/s22_cohort_groups.py, uses aggregate inputs only (interaction_cells.csv, cell_dependence.json,
+  summary_checks.csv and the step-21 pooled table). It pools the ratio of odds ratios by group of cohorts with
+  within-cohort covariances, stops unless it reproduces the published correlation-adjusted intervals, and writes
+  tables/cohort_groups.csv (table S16).
+* Step 23, src/s23_gait_change.py, uses the analytic cache, the HRS panel and CHARLS caches and the harmonised
+  ELSA, SHARE and MHAS files (next-wave gait speed). It fits the prespecified model of change in gait speed
+  with low grip strength, and frailty as an additional modifier, adjusted for baseline gait speed and the main
+  covariates, and pools the cells (note to table S10). Outputs: results/gait_change.json,
+  tables/gait_change_cells.csv and tables/gait_change_pooled.csv.
+* With authorised data, steps 18, 19, 21 and 23 can be run separately with python src/<script>.py from the repository root
+  after steps 1-17. Use only trusted, locally generated caches and run with Python assertions enabled.
+* With the companion aggregate release alone:
+
+      python src/s22_cohort_groups.py --data ../Research_Data --out check_s16
+      python src/check_revision.py ../Research_Data.zip
+
+  The first reproduces table S16; the second checks the aggregate identities behind table S15. Neither refits
+  individual-level models.
+
+Restricted inputs and caches must remain in the authorised environment.
 
 ## Source data (not included)
 
@@ -115,6 +153,11 @@ or run the steps in order from `src/`:
 | 15 | `s15_review_checks.py` | steps 1–14 | `results/review/*` (one `.txt`, `.json` and cell-level `.csv` set per check), `results/review_checks.json` |
 | 16 | `s16_competitive_analyses.py` | steps 1–4, 13 and 15 | `results/competitive_analyses.json`, `results/tables/review_S22`–`review_S24` (appendix tables S13–S14) |
 | 17 | `s17_aggregate_checks.py`, `countcheck.py` | preceding aggregate outputs | `results/tables/summary_checks.csv`, `results/appendix_counts.json` |
+| 18 | `s18_risk_contrasts.py` | analytic cache; `results/competitive_analyses.json` | `results/tables/risk_contrasts.csv` (appendix table S15A) |
+| 19 | `s19_transfer.py` | analytic cache; `results/tables/interaction_cells.csv` | `results/tables/transfer_scores.csv` (appendix table S15B), `results/tables/transfer_scores_by_admission.csv` |
+| 21 | `s21_observed_expected.py` | analytic cache; `results/tables/interaction_cells.csv` | `results/observed_expected.json`, `results/tables/observed_expected_cells.csv`, `results/tables/observed_expected_pooled.csv` |
+| 22 | `s22_cohort_groups.py` | aggregate outputs of steps 13, 14, 17 and 21 | `results/tables/cohort_groups.csv` (appendix table S16) |
+| 23 | `s23_gait_change.py` | analytic cache; HRS panel and CHARLS caches; harmonised ELSA, SHARE and MHAS files | `results/gait_change.json`, `results/tables/gait_change_cells.csv`, `results/tables/gait_change_pooled.csv` (note to appendix table S10) |
 
 Shared modules: `settings.py` (paths), `cohort_hrs.py` and `cohort_charls.py` (cohort-specific selection and coding),
 `analysis_core.py` (analytic frames, models, standardisation, pooling), `review_checks/common.py` (helpers for step 15).
@@ -129,7 +172,7 @@ Step 16 restricts the cells to the four capacity measures and the six event type
 |---|---|---|
 | Why do HRS and CHARLS differ? | Common events, low grip only, standardisation to the HRS age distribution, event weights, and probit interaction and baseline coefficients | S22 (appendix table S13) |
 | Does the result transport to a new cohort? | Two-level random-effects model with cells nested in cohorts and event types (known sampling variances, MHAS excluded; likelihood profiled over the mean, so the reported estimate is the generalised least-squares mean at the optimised variance components); 95% DerSimonian–Laird prediction interval across cohort-level estimates | S23 (appendix table S13) |
-| What does grip add at hospital admission? | Standardised absolute risk of new ADL difficulty by grip percentile, risk ratio, and 5-fold cross-validated AUC (HRS, CHARLS, SHARE) | S24 (appendix table S14) |
+| What information does grip add among those reporting admission? | Standardised absolute risk of new ADL difficulty by grip percentile, risk ratio, and 5-fold cross-validated AUC (HRS, CHARLS, SHARE) | S24 (appendix table S14) |
 
 ## Review checks (step 15)
 
