@@ -130,7 +130,6 @@ def _submitted(st):
     agg = aggregate_cells()
     n_ev = int(agg[NEED].notna().all(axis=1).sum())
     st.log(f'== A. Submitted cells: {len(agg)} primary cells; event coefficients available for {n_ev}')
-    st.log('   manuscript: R logit 0.951 (0.902-0.999), R probit 1.046 (0.995-1.097)')
     agg = agg.dropna(subset=NEED)
     _run_set(st, 'A six cohorts, submitted cells', agg)
     for c in sorted(agg.cohort.unique()):
@@ -278,7 +277,7 @@ def run(log=None):
                 'amplification_limit': AMP_LIMIT,
                 'analyses_exceeding_limit': over[['analysis', 'link'] + HI_COLS].to_dict(orient='records')}
     return {'check': NAME, 'title': 'Upper bound on amplification of the latent event effect',
-            'files': written, 'reproduction': rep, 'headline': headline, 'elapsed_s': st.log.elapsed()}
+            'files': written, 'reproduction': rep, 'headline': headline}
 
 
 if __name__ == '__main__':

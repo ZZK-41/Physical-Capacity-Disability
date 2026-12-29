@@ -21,7 +21,6 @@ Inputs : results/main_interaction_cells.json, results/shield_quantification.json
 Outputs: results/cell_dependence.json, results/tables/cell_dependence.csv (aggregate statistics only).
 """
 import json
-import time
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -144,7 +143,6 @@ def main():
     cells = [r for r in sq['cells'] if r['marker'] in MARKERS]
     mc = {(r['cohort'], r['marker'], r['shock']): r for r in main_res['cells'] if r['outcome'] == 'adl_next'}
     keys, grids, checks, R = [], {}, {}, {}
-    t0 = time.time()
     for c in A.COHORTS:
         cc = [r for r in cells if r['cohort'] == c]
         if not cc:
@@ -155,7 +153,7 @@ def main():
             x = _subset(data[c], r['marker'], r['shock'])
             s, chk, grid = cell_terms(x)
             sums.append(s); grids[key] = grid; checks[key] = chk; keys.append(key)
-            print(f'{time.time() - t0:6.0f}s', c, r['marker'], r['shock'], 'se reproduced/reported', ' '.join(f'{q} {v:.6f}' for q, v in chk.items()), flush=True)
+            print(c, r['marker'], r['shock'], 'se reproduced/reported', ' '.join(f'{q} {v:.6f}' for q, v in chk.items()), flush=True)
         R[c] = correlations(sums)
     n = len(keys)
     full = {q: np.zeros((n, n)) for q in QUANT}

@@ -177,8 +177,7 @@ def run(log=None):
 
     written = C.save(NAME, log, res, {'cells': cells})
     return {'check': NAME, 'title': 'Temporal order of event and outcome (HRS, lagged design)',
-            'files': written, 'reproduction': rep, 'headline': res.get('comparison', {}),
-            'elapsed_s': log.elapsed()}
+            'files': written, 'reproduction': rep, 'headline': res.get('comparison', {})}
 
 
 if __name__ == '__main__':

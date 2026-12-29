@@ -1,8 +1,4 @@
-"""Review check r08. Why is the ratio of event odds ratios below 1 for the frailty index (0.70)?
-
-Already shown: not odds-ratio compression (risk-ratio scale 0.71 vs 0.73), not marker strength as such
-(meta-regression), about half removed by the lagged design (r02). Remaining hypothesis: the index contains mobility
-and IADL items that sit close to the ADL threshold. Checks:
+"""Contribution of mobility and instrumental activity items to the frailty index.
   A. HRS (the only cache with item-level data): rebuild the index (must reproduce the index of the analytic frame),
      then a reduced index (conditions, self-rated health, BMI, depressive symptoms, recall; no mobility or IADL
      items), the index without the chair item, and a function-items-only index. Each is cut at the prevalence of
@@ -190,7 +186,7 @@ def run(log=None):
     headline = {'hrs_variants': {vn: v['pooled'] for vn, v in res['hrs_variants'].items()},
                 'mutual': {lab: {k: v for k, v in m['pooled'].items() if k != 'k'} for lab, m in res['mutual'].items()}}
     return {'check': NAME, 'title': 'Frailty-index result: index items and mutual adjustment',
-            'files': written, 'reproduction': rep, 'headline': headline, 'elapsed_s': log.elapsed()}
+            'files': written, 'reproduction': rep, 'headline': headline}
 
 
 if __name__ == '__main__':

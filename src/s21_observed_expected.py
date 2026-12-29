@@ -25,7 +25,6 @@ Outputs: observed_expected.json, tables/observed_expected_cells.csv, tables/obse
 """
 import argparse
 import json
-import time
 from pathlib import Path
 
 import numpy as np
@@ -213,7 +212,7 @@ def main():
     ref = pd.read_csv(args.cells)
     ref = ref[(ref.outcome == 'adl_next') & ref.capacity_measure.isin(A.CAPACITY) & ref.event.isin(EVENTS)].reset_index(drop=True)
     data = A.load_all()
-    t0 = time.time(); rows, R, xs = [], {}, {}
+    rows, R, xs = [], {}, {}
     for c in A.COHORTS:
         rc = ref[ref.cohort == c]
         if rc.empty:
@@ -233,7 +232,7 @@ def main():
                          'diff_ci_low': t['obs'] - t['exp'] - Z * t['se']['diff'], 'diff_ci_high': t['obs'] - t['exp'] + Z * t['se']['diff'],
                          'check_obs': t['obs'] - r.AI_observed, 'check_exp': t['exp'] - r.AI_predicted_distance,
                          'check_se_ratio': t['se']['obs'] / r.AI_observed_se, 'check_n': t['n'] - r.n_person_waves})
-            print(f"{time.time() - t0:6.0f}s {c} {r.capacity_measure} {r.event} diff {100 * (t['obs'] - t['exp']):.2f} "
+            print(f"{c} {r.capacity_measure} {r.event} diff {100 * (t['obs'] - t['exp']):.2f} "
                   f"se {100 * t['se']['diff']:.2f} se_ratio {t['se']['obs'] / r.AI_observed_se:.4f}", flush=True)
         R[c] = correlations(sums)
     cells = pd.DataFrame(rows)
@@ -265,7 +264,7 @@ def main():
             b.update({'if_se_obs': float(row.se_observed), 'if_se_exp': float(row.se_expected), 'if_se_diff': float(row.se_difference),
                       'if_se_diff_covariate_averaging': float(row.se_difference_covariate_averaging)})
             boot['|'.join(key)] = b
-            print(f'{time.time() - t0:6.0f}s bootstrap', key, json.dumps({k: round(v, 5) for k, v in b.items()}), flush=True)
+            print('bootstrap', key, json.dumps({k: round(v, 5) for k, v in b.items()}), flush=True)
     T = A.OUT / 'tables'; T.mkdir(parents=True, exist_ok=True)
     cells.to_csv(T / 'observed_expected_cells.csv', index=False)
     pooled.to_csv(T / 'observed_expected_pooled.csv', index=False)
@@ -273,13 +272,15 @@ def main():
            'pooled': pooled.to_dict(orient='records'),
            'correlation_matrices': {c: {'cells': [f'{a}|{b}' for a, b in cells.loc[cells.cohort == c, ['capacity_measure', 'event']].values],
                                         **{q: np.round(R[c][q], 6).tolist() for q in Q}} for c in R}}
-    (A.OUT / 'observed_expected.json').write_text(json.dumps(res, indent=1, default=float))
+    # Non-estimable small-cluster limits are missing, encoded as JSON null.
+    clean = json.loads(json.dumps(res,default=float),parse_constant=lambda _: None)
+    (A.OUT / 'observed_expected.json').write_text(json.dumps(clean, indent=1, allow_nan=False))
     print('CHECKS', json.dumps(checks))
     with pd.option_context('display.width', 250, 'display.max_columns', 40):
         print(pooled[['group', 'k_cells', 'observed_pp', 'observed_ci_low', 'observed_ci_high', 'expected_pp', 'difference_pp',
                       'diff_ci_low', 'diff_ci_high', 'diff_ci_low_cr2', 'diff_ci_high_cr2', 'calibration_slope',
                       'calibration_slope_ci_low', 'calibration_slope_ci_high']].round(3).to_string(index=False))
-    print(f'done in {time.time() - t0:.0f}s')
+    print('done')
 
 
 if __name__ == '__main__':

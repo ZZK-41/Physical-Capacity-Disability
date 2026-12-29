@@ -1,4 +1,4 @@
-"""Step 15. Review checks: sensitivity analyses added after the pre-submission review.
+"""Step 15. Sensitivity analyses.
 
 Runs, in order (r03 uses the output of r02):
   r02  temporal order of event and outcome (HRS lagged design)
@@ -51,14 +51,13 @@ def _select(only):
 
 def _run_one(name):
     """Run one check; an error (including a missing input) is returned as a record, not raised."""
-    t0 = time.time()
     try:
         mod = importlib.import_module(f'review_checks.{name}')
         s = mod.run()
         s['status'] = 'ok' if s.get('reproduction', {}).get('ok') else 'not reproduced'
     except (Exception, SystemExit) as e:  # noqa: BLE001
         s = {'check': name, 'status': 'error', 'error': f'{type(e).__name__}: {e}',
-             'traceback': traceback.format_exc(limit=6), 'elapsed_s': round(time.time() - t0, 1)}
+             'traceback': traceback.format_exc(limit=6)}
         print(s['traceback'], flush=True)
     return s
 
@@ -124,7 +123,7 @@ def main(argv=None):
         extra = f" | reference: {rc['files_compared']} files, {rc['n_differences']} differences" if rc else ''
         skipped = s.get('raw_files_skipped')
         extra += f" | source files skipped: {', '.join(skipped)}" if skipped else ''
-        print(f"  {name:26s} {s['status']:24s} {s.get('elapsed_s', 0):7.1f} s{extra}", flush=True)
+        print(f"  {name:26s} {s['status']:24s}{extra}", flush=True)
     tb = out['tables']
     rows = tb.get('rows')
     print(f"  {'appendix tables':26s} {tb['status']:24s}" + (f" {sum(rows.values())} rows in {len(rows)} tables" if rows else ''),

@@ -11,7 +11,7 @@ import cohort_hrs
 from settings import CACHE
 
 YEARS = {'HRS': '2006–2020', 'CHARLS': '2011–2018', 'ELSA': '2004–2019', 'SHARE': '2004–2020', 'KLoSA': '2006–2020', 'MHAS': '2012–2015'}
-COUNTRY = {'HRS': 'USA', 'CHARLS': 'China', 'ELSA': 'England', 'SHARE': '27 European countries and Israel', 'KLoSA': 'South Korea', 'MHAS': 'Mexico'}
+COUNTRY = {'HRS': 'USA', 'CHARLS': 'China', 'ELSA': 'England', 'SHARE': '28 European countries and Israel (ADL analysis excludes Ireland)', 'KLoSA': 'South Korea', 'MHAS': 'Mexico'}
 SHOCKS = A.SHOCKS6
 SHARE_COUNTRY = {'AT': 'Austria', 'BG': 'Bulgaria', 'Bf': 'Belgium', 'Bn': 'Belgium', 'CY': 'Cyprus', 'CZ': 'Czech Republic', 'Cf': 'Switzerland',
                  'Cg': 'Switzerland', 'Ci': 'Switzerland', 'DE': 'Germany', 'DK': 'Denmark', 'EE': 'Estonia', 'ES': 'Spain', 'Eg': 'Spain',
@@ -77,6 +77,9 @@ def main():
             cc = a.pid.str.slice(0, 2).map(SHARE_COUNTRY)
             desc[c]['share_countries'] = sorted(cc.dropna().unique().tolist())
             desc[c]['share_country_count'] = int(cc.nunique())
+            cc_adl = cc[a.adl_next.notna()]
+            assert cc.notna().all() and set(cc) - set(cc_adl) == {'Ireland'}
+            assert cc_adl.nunique() == 28 and cc.nunique() == 29
             desc[c]['share_person_waves_by_country'] = {k: int(v) for k, v in cc.value_counts().items()}
     hp = cohort_hrs.prepare()[['hhidpn', 'wave', 'race_black', 'race_other', 'hispanic']].rename(columns={'hhidpn': 'pid'})
     hp = hp.assign(pid=hp.pid.astype(str))

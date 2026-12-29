@@ -1,8 +1,6 @@
-"""Review check r06. Severity of hospital admission: is the stronger attenuation for long stays a timing artefact?
+"""Length of stay and timing of disability in the hospital admission analysis.
 
-The manuscript reports that the attenuation of event effects in frail people was strongest for stays of >=5 nights
-(0.66) and uses this to argue that milder admissions do not explain the frailty result. A long stay may itself reflect
-disability that began during the admission, recorded at the same interview as the admission. Here:
+A long stay may itself reflect disability that began during admission.
   1. length of stay by marker among admitted people;
   2. long (>=5 nights), short and any stay versus no admission, for every capacity measure and the frailty index,
      HRS and SHARE (must reproduce the cells of results/event_severity.json written by s07);
@@ -186,7 +184,7 @@ def run(log=None):
     headline = {'main_pooled': {k: {g: res['main_pooled'][k][g] for g in pick} for k, _ in SEV},
                 'HRS_lagged': {k: {g: res['HRS_lag'][k][g] for g in pick} for k, _ in SEV}}
     return {'check': NAME, 'title': 'Length of hospital stay and the frailty-index result (HRS, SHARE)',
-            'files': written, 'reproduction': rep, 'headline': headline, 'elapsed_s': log.elapsed()}
+            'files': written, 'reproduction': rep, 'headline': headline}
 
 
 if __name__ == '__main__':

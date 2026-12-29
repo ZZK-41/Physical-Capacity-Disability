@@ -172,8 +172,7 @@ def run(log=None):
             'reproduction': {'ok': bool(rep) and all(x['ok'] for x in rep.values()), 'by_cohort': rep},
             'raw_files_skipped': list(skipped),
             'headline': {v: {'all': res['variants'][v]['all'], 'HRS': res['variants'][v]['by_cohort']['HRS'],
-                             'CHARLS': res['variants'][v]['by_cohort']['CHARLS']} for v in DESC},
-            'elapsed_s': log.elapsed()}
+                             'CHARLS': res['variants'][v]['by_cohort']['CHARLS']} for v in DESC}}
 
 
 if __name__ == '__main__':

@@ -2,7 +2,7 @@
 
 1. Raw harmonised codes behind missing capacity values (HRS, CHARLS) and the outcome risk of each code.
 2. Sensitivity analysis: non-completers recoded as low capacity, in graded variants that do not depend on the exact
-   meaning of each letter code (to be confirmed against the Harmonized HRS / CHARLS codebooks):
+   meaning of each letter code (see the Harmonized HRS and CHARLS codebooks):
      V0 main analysis (must reproduce the HRS and CHARLS cells of interaction_cells.csv)
      V1 'n' codes, 0 kg grip, chair rise not completed or >60 s -> low capacity
      V2 V1 plus 'x' codes
@@ -235,8 +235,7 @@ def run(log=None):
             'files': written,
             'reproduction': {'ok': bool(rep) and all(v['ok'] for v in rep.values()), 'by_cohort': rep},
             'headline': {'all_six_cohorts': {vn: res['variants'][vn]['all'] for vn in VARIANTS},
-                         'two_cohort_lag': res['two_cohort_lag']},
-            'elapsed_s': log.elapsed()}
+                         'two_cohort_lag': res['two_cohort_lag']}}
 
 
 if __name__ == '__main__':

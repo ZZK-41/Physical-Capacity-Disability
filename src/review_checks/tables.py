@@ -54,7 +54,7 @@ def _f(x):
 
 
 def dec(x, nd=2):
-    """Number in journal style: mid-line decimal point, true minus sign, no negative zero."""
+    """Display convention for historical step-15 tables with mid-line decimal point, true minus sign, no negative zero."""
     x = _f(x)
     if np.isnan(x):
         return ''

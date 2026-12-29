@@ -1,6 +1,6 @@
 """Shared helpers for the review checks (step 15).
 
-The checks address questions raised in the pre-submission review: temporal order (r02), people who could not
+The checks address temporal order (r02), people who could not
 complete a physical test (r03), people without a gait-speed measurement (r04), the bound on amplification (r05),
 severity of hospital admission (r06), change in grip strength (r07) and the frailty-index result (r08).
 
@@ -14,7 +14,6 @@ import json
 import math
 import platform
 import sys
-import time
 import types
 from pathlib import Path
 
@@ -58,7 +57,7 @@ class Log:
     """Prints and keeps every line, so that the .txt output equals what was shown on screen."""
 
     def __init__(self, name):
-        self.name, self.lines, self.t0 = name, [], time.time()
+        self.name, self.lines = name, []
 
     def __call__(self, *a):
         s = ' '.join(str(x) for x in a)
@@ -68,9 +67,6 @@ class Log:
     def section(self, title):
         self('')
         self(f'== {title}')
-
-    def elapsed(self):
-        return round(time.time() - self.t0, 1)
 
     def text(self):
         return '\n'.join(self.lines) + '\n'
@@ -311,9 +307,7 @@ def run_info():
     import scipy
     import statsmodels
     return {'python': platform.python_version(), 'numpy': np.__version__, 'pandas': pd.__version__,
-            'scipy': scipy.__version__, 'statsmodels': statsmodels.__version__, 'platform': platform.platform(),
-            'raw_files_available': sorted(k for k, p in settings.RAW.items() if p.exists()),
-            'run_at': time.strftime('%Y-%m-%d %H:%M:%S')}
+            'scipy': scipy.__version__, 'statsmodels': statsmodels.__version__}
 
 
 # ---------------------------------------------------------------- comparison with a reference run

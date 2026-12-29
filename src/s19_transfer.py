@@ -1,4 +1,4 @@
-"""Exploratory leave-one-cohort-out comparison. See validation_specification.md.
+"""Exploratory leave-one-cohort-out comparison.
 No participant-level input, model object, record, identifier or prediction is exported.
 """
 from hashlib import sha256

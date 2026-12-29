@@ -62,6 +62,9 @@ def build(name):
     waves = sorted(set(sp['pairs']) | set(sp['pairs'].values()))
     use = [sp['id'], 'ragender', 'raeducl'] + [f'r{w}{s}' for w in waves for s in stems if f'r{w}{s}' in cols]
     use = list(dict.fromkeys(c for c in use if c in cols))
+    if name == 'SHARE':
+        assert 'r3iwstat' in cols
+        use = list(dict.fromkeys(use + ['r3iwstat']))
     df, _ = pyreadstat.read_dta(str(src), usecols=use, apply_value_formats=False)
     g = lambda c: num(df[c]) if c in df.columns else pd.Series(np.nan, index=df.index)
     rows = []
@@ -98,6 +101,10 @@ def build(name):
             d['chair_slow'] = np.where(t > 0, (t > 15).astype(float), np.nan)
         # next wave
         d['n_wave'] = v; d['n_iwstat'] = g(f'r{v}iwstat').values
+        d['intervening_death'] = False
+        if name == 'SHARE' and (w, v) == (2, 4):
+            # Wave 3 was skipped for ADL, not for mortality ascertainment.
+            d['intervening_death'] = g('r3iwstat').eq(5).to_numpy()
         d['n_adl'] = g(f'r{v}{sp["adl"]}').values; d['n_grip'] = g(f'r{v}gripsum').values
         d.loc[(d.n_grip <= 0) | (d.n_grip > 100), 'n_grip'] = np.nan
         alive = d.n_iwstat == 1
@@ -128,7 +135,8 @@ def build(name):
             d['S_fallinj'] = np.where(alive, inj, np.nan)     # injurious fall; non-fallers coded 0
         rows.append(d)
     p = pd.concat(rows, ignore_index=True)
-    # selection, recorded step by step (the final filter is the conjunction of all steps)
+    # The exclusions below remove code 1 only. Missing values and SHARE
+    # proxy code 2 are retained. Step labels are historical abbreviations.
     steps = [('interviewed at baseline wave', p.iwstat == 1), ('aged 60 years or older', p.age >= 60),
              ('self-respondent', p.proxy != 1), ('living in the community', p.nh != 1),
              ('grip strength measured', p.grip.notna()), ('no ADL difficulty at baseline', p.adl_base == 0)]
@@ -138,6 +146,12 @@ def build(name):
         flow.append({'step': label, 'person_waves': int(keep.sum()), 'persons': int(p.loc[keep, 'pid'].nunique())})
     p = p[keep].copy()
     p['died_next'] = np.where(p.n_iwstat.isin([1, 4, 5, 6, 7]), (p.n_iwstat == 5).astype(float), np.nan)
+    if name == 'SHARE':
+        flag = p.wave.eq(2) & p.n_wave.eq(4) & p.intervening_death
+        assert flag.equals(p.n_iwstat.eq(6))
+        assert p.loc[flag, 'pid'].is_unique
+        p.loc[flag, 'died_next'] = 1.0
+    p = p.drop(columns='intervening_death')
     p['adl_next'] = np.where((p.n_iwstat == 1) & p.n_adl.notna(), (p.n_adl > 0).astype(float), np.nan)
     p.to_pickle(CACHE / f'{name.lower()}_A.pkl')
     return p, flow

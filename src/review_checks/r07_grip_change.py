@@ -262,7 +262,7 @@ def run(log=None):
     P = st.res['pooled']
     headline = {lab: P.get(lab, {}) for lab in ('main_kg', 'main_pct', 'ipw_dgrip', 'bound_kg', 'hrs4y_kg')}
     return {'check': NAME, 'title': 'Change in grip strength after events: scale, missing follow-up, HRS window',
-            'files': written, 'reproduction': rep, 'headline': headline, 'elapsed_s': st.log.elapsed()}
+            'files': written, 'reproduction': rep, 'headline': headline}
 
 
 if __name__ == '__main__':

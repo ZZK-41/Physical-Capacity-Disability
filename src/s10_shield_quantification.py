@@ -1,4 +1,5 @@
-"""Step 10. Quantifying how much amplification the data allow.
+"""Step 10. Legacy predictions and relative event coefficients.
+Use addendum/s7_paired_all_rows.py for the paired absolute contrasts and intervals.
 
 (a) Relative latent impact R = (b_S + b_MS) / b_S: the event coefficient in people with low capacity divided by the
     event coefficient in people with high capacity, from the interaction model (logit and probit links; delta-method
