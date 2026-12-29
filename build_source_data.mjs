@@ -1,5 +1,4 @@
 /** Optional Excel renderer. First export the data with build_source_data.py.
- * Requires Node.js 22+ with @oai/artifact-tool 2.8.268 available locally.
  * Run node build_source_data.mjs rebuilt/sheets.json rebuilt/Source_Data.xlsx
  * Data are also available directly as CSV and JSON without this renderer.
  */
